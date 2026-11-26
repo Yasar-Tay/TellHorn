@@ -37,8 +37,9 @@ function AdvisorLine({ kind, words, cueIndices, spoken, live }: { kind: LineKind
 }
 
 /**
- * The whole conversation, newest at the bottom, so anything said can be read again. The line being spoken fills in
- * word by word; the view follows it unless she has scrolled up to read earlier.
+ * The whole conversation, newest at the top, so the line being spoken sits right under the stage and anything said
+ * earlier can be read again below it. The line being spoken fills in word by word; the view stays on it unless she
+ * has scrolled down to read earlier lines.
  */
 export function Transcript({ log, line, lineKind }: { log: LogEntry[]; line: CaptionLine | null; lineKind: LineKind | null }) {
   const box = useRef<HTMLDivElement>(null);
@@ -46,22 +47,23 @@ export function Transcript({ log, line, lineKind }: { log: LogEntry[]; line: Cap
 
   useEffect(() => {
     const el = box.current;
-    if (el && follow.current) el.scrollTo({ top: el.scrollHeight });
+    if (el && follow.current) el.scrollTo({ top: 0 });
   }, [log.length, line?.spoken, line?.words]);
 
   return (
-    <section aria-label="Conversation" className="rounded-2xl border border-line bg-surface shadow-card md:flex md:min-h-0 md:flex-1 md:flex-col">
+    <section aria-label="Conversation" className="rounded-2xl border border-line bg-surface shadow-card md:flex md:min-h-[7.5rem] md:flex-1 md:flex-col">
       <div
         ref={box}
         role="log"
         aria-live="polite"
         onScroll={(event) => {
           const el = event.currentTarget;
-          follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
+          follow.current = el.scrollTop < 48;
         }}
         className="max-h-[17rem] min-h-[7rem] space-y-3 overflow-y-auto px-4 py-4 md:max-h-none md:min-h-0 md:flex-1"
       >
-        {log.map((entry) =>
+        {line && lineKind && <AdvisorLine kind={lineKind} words={line.words} cueIndices={line.cueIndices} spoken={line.spoken} live />}
+        {[...log].reverse().map((entry) =>
           entry.role === "user" ? (
             <div key={entry.id} className="flex justify-end">
               <p className="max-w-[85%] rounded-2xl rounded-br-md bg-sun px-3.5 py-2 text-sm font-medium leading-5 text-on-sun">{entry.text}</p>
@@ -70,7 +72,6 @@ export function Transcript({ log, line, lineKind }: { log: LogEntry[]; line: Cap
             <AdvisorLine key={entry.id} kind={entry.kind} words={entry.words} cueIndices={entry.cueIndices} spoken={entry.spoken} live={false} />
           )
         )}
-        {line && lineKind && <AdvisorLine kind={lineKind} words={line.words} cueIndices={line.cueIndices} spoken={line.spoken} live />}
       </div>
     </section>
   );
